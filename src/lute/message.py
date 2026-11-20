@@ -85,7 +85,7 @@ class LogMsg():
                 traceback.TracebackException.from_exception(error, limit=_traceback_limit).format()
             )
         if ("error" not in kwargs):
-            _kwargs["error"] = f"({type(error).__name__}) {str(error)}"
+            _kwargs["error"] = str(error) # f"({type(error).__name__}) {str(error)}"
         remaining_args: list[str] = []
         for a in args:
             if not isinstance(a, str):

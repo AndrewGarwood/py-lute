@@ -109,7 +109,7 @@ def annotate(
     value_type = type(value)
     _resolved_type_text = resolve_type_text(value_type)
     tname = f"{left}{_resolved_type_text}{right}"
-    if value is None: return tname
+    if value is None: return f"{value} {tname}"
     if (isinstance(value, BaseException)):
         return f"{tname} {str(value)}"
     

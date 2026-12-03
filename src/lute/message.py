@@ -4,7 +4,7 @@
 """
 from pathlib import Path
 import traceback
-from typing import (Any, Optional, TypeVar)
+from typing import (Any, Literal, TypeVar)
 import re
 
 from .utils import (
@@ -12,7 +12,8 @@ from .utils import (
     indented_line, 
     count_leading_spaces, 
     annotate, 
-    resolve_type_text
+    resolve_type_text,
+    callsite as _callsite
 )
 
 E = TypeVar("E", bound=BaseException)
@@ -28,11 +29,10 @@ class LogMsg():
     _messages: list[str]
     _sep: str
     kwargs: dict[str, Any]
-
     def __init__(
         self, 
         *message: str | Any, 
-        _sep: Optional[str]=None, 
+        _sep: str | None=None, 
         **kwargs
     ):
         self._messages = [str(m) for m in message if m is not None]
@@ -131,3 +131,22 @@ class LogMsg():
     def __repr__(self): return self.__str__()
 
     def __str__(self): return self._format()
+
+    @staticmethod
+    def callsite(
+        depth: int=1, 
+        *info: Any,
+        include_lineno: bool=False,
+        file_info: Literal['name', 'stem', 'full']='stem',
+        _sep: str="."
+    ):
+        return _callsite(
+            depth, 
+            *info, 
+            include_lineno=include_lineno, 
+            file_info=file_info, 
+            _sep=_sep
+        )
+
+
+__all__ = ["bad_arg", "LogMsg"]

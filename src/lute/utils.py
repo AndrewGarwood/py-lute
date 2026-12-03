@@ -4,8 +4,7 @@
 from pathlib import (Path, PurePath)
 from datetime import (datetime, date, time)
 from collections.abc import Collection, Mapping
-from typing import (Any, Callable, Iterable, Literal, Optional)
-from random import sample as random_sample
+from typing import (Any, Iterable, Literal, Optional)
 import sys, inspect
 
 
@@ -66,17 +65,19 @@ def callsite(
         if file_info in ('name', 'stem') 
         else str(path)
     )
-    if (include_lineno): _file_info = f"{_file_info}{lineno}"
+    if include_lineno:
+        _file_info = f"{_file_info}:{lineno}"
     return f"[{_file_info}{_sep}{_func_info}({_caller_detail})]"
 
 _SCAN_LIMIT = 8
 _MAX_REPR_LEN = 128
 def _scan_type(items: Iterable[Any], max_scan: int=4) -> str:
-    item_types = list(set([type(x).__name__ for x in items]))
-    n = len(item_types)
-    if (n == 1): 
+    item_types = list(dict.fromkeys(type(x).__name__ for x in items))
+    if not item_types:
+        return ""
+    if len(item_types) == 1:
         return item_types[0]
-    return " | ".join(random_sample(item_types, k=min(n, max_scan)))
+    return " | ".join(item_types[:max_scan])
 
 _DETAIL_ATTRS = [
     "name", "__name__", # "id", "type"
@@ -150,21 +151,20 @@ def annotate(
         return f"'{_repr}' {tname}({size})"
     
     result = "".join([_resolved_type_text, left, "{}", right, f"({size})"])
-    if (sample_size < 0): 
+    if sample_size < 0:
         sample_size = abs(sample_size)
-    if (size and sample_size > size):
-        sample_size = min(_SCAN_LIMIT, (sample_size % size))
-    if (isinstance(value, Mapping)):
-        if (size and sample_size):
-            k = _scan_type(value.keys(), sample_size) or placeholder
-            v = _scan_type(value.values(), sample_size) or placeholder
+    effective_sample = min(sample_size, size, _SCAN_LIMIT)
+    if isinstance(value, Mapping):
+        if effective_sample:
+            k = _scan_type(value.keys(), effective_sample) or placeholder
+            v = _scan_type(value.values(), effective_sample) or placeholder
         else:
             k, v = placeholder, placeholder
         return result.format(f"{k}, {v}")
-    if (isinstance(value, Iterable)):
-        if (not size or not sample_size):
+    if isinstance(value, Iterable):
+        if not effective_sample:
             return result.format(placeholder)
-        return result.format(_scan_type(value, sample_size))
+        return result.format(_scan_type(value, effective_sample))
     return result.format(placeholder)
 
 _TYPE_ALIAS_NAMES = set([

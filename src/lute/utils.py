@@ -114,7 +114,7 @@ def annotate(
     if (isinstance(value, BaseException)):
         return f"{tname} {str(value)}"
     
-    if (value_type.__name__ == "function"):
+    if (_is_function(value, value_type)):
         callable_name = getattr(
             value, 
             "__qualname__",
@@ -166,6 +166,14 @@ def annotate(
             return result.format(placeholder)
         return result.format(_scan_type(value, effective_sample))
     return result.format(placeholder)
+
+
+def _is_function(value: Any, value_type: type, /,) -> bool:
+    _repr = repr(value)
+    return (
+        value_type.__name__ == "function" 
+        or callable(value) and any(_repr.startswith(x) for x in ("Partial", "Deferred")) # pyqi.Function
+        )
 
 _TYPE_ALIAS_NAMES = set([
     "UnionType", 

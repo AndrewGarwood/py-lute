@@ -108,13 +108,18 @@ def annotate(
     if (isinstance(value, type)):
         return f"{left}{value.__qualname__}{right}"
     value_type = type(value)
+    value_repr = repr(value)
     _resolved_type_text = resolve_type_text(value_type)
     tname = f"{left}{_resolved_type_text}{right}"
     if value is None: return f"{value} {tname}"
     if (isinstance(value, BaseException)):
         return f"{tname} {str(value)}"
-    
-    if (_is_function(value, value_type)):
+    if (_is_pyqi_stored_function(value, value_repr)):
+        return "\n > ".join([
+            value_repr,
+            f"argspec: {inspect.getfullargspec(value)}"
+        ])
+    if (value_type.__name__ == "function" ):
         callable_name = getattr(
             value, 
             "__qualname__",
@@ -167,13 +172,10 @@ def annotate(
         return result.format(_scan_type(value, effective_sample))
     return result.format(placeholder)
 
-
-def _is_function(value: Any, value_type: type, /,) -> bool:
-    _repr = repr(value)
-    return (
-        value_type.__name__ == "function" 
-        or callable(value) and any(_repr.startswith(x) for x in ("Partial", "Deferred")) # pyqi.Function
-        )
+_PYQI_FUNCTION_CLASS_NAMES = ("Partial", "Deferred")
+def _is_pyqi_stored_function(value: Any,/, _repr: str | None=None) -> bool: # pyqi.Function
+    _repr = _repr or repr(value)
+    return callable(value) and any(_repr.startswith(x) for x in _PYQI_FUNCTION_CLASS_NAMES)
 
 _TYPE_ALIAS_NAMES = set([
     "UnionType", 
